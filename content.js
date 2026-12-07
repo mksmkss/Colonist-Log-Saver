@@ -148,7 +148,8 @@
     mk('コピー', () => navigator.clipboard.writeText(sorted().map((e) => e.text).join('\n'))),
     mk('全取得', () => fillAll()),
     mk('出目', () => { statsOpen = !statsOpen; updateUI(); }),
-    mk('クリア', () => { entries.clear(); updateUI(); })
+    mk('クリア', () => { entries.clear(); updateUI(); }),
+    mk('設定', () => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' }))
   );
 
   // ---- 出目集計 ----
@@ -185,10 +186,83 @@
 
   function updateUI() {
     const miss = missingCount();
-    label.textContent = `ログ ${entries.size}件` + (filling ? '（取得中…）' : miss > 0 ? `（欠け${miss}）` : '');
+    label.textContent = `ログ ${entries.size}件` + (filling ? '（取得中…）' : miss > 0 ? `（欠け${miss}）` : '') + (autoStatus ? ` ｜ ${autoStatus}` : '');
     stats.style.display = statsOpen ? 'block' : 'none';
     if (statsOpen) renderStats();
   }
+  // ---- 試合終了時の自動保存 ----
+  // inject.js（ページ側）が WebSocket から試合終了を検知し、リプレイを取って知らせてくる
+  var autoStatus = ''; // updateUI から先に参照されても落ちないよう var にする
+  let pendingEnd = null; // { gameId, resolve }
+  const savedGames = new Set(JSON.parse(sessionStorage.getItem('__clsSaved') || '[]'));
+
+  function fileStamp(gameId) {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    const t = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+    return `colonist-${t}-${gameId || (gameKey.replace(/[^\w-]/g, '') || 'game').slice(0, 30)}`;
+  }
+
+  function setStatus(t) {
+    autoStatus = t;
+    updateUI();
+  }
+
+  function sendSave(base, files) {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ type: 'SAVE', base, files }, (r) => resolve(r || { errors: ['応答なし'] }));
+      } catch (e) {
+        resolve({ errors: [String(e && e.message)] });
+      }
+    });
+  }
+
+  async function onGameEnd({ gameId }) {
+    const key = String(gameId || gameKey);
+    if (savedGames.has(key) || pendingEnd) return;
+    const conf = await new Promise((r) => chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, r));
+    if (!conf || !conf.autoSave) return;
+    setStatus('試合終了：保存の準備中…');
+    // リプレイ（または終了時の状態）が届くのを最大90秒待つ。その間にログも全部拾っておく
+    const replay = new Promise((resolve) => {
+      pendingEnd = { gameId, resolve };
+      setTimeout(() => resolve(null), 90000);
+    });
+    await fillAll();
+    const got = await replay;
+    pendingEnd = null;
+    const base = fileStamp(gameId);
+    const files = [{ ext: 'txt', mime: 'text/plain', text: sorted().map((e) => e.text).join('\n') + '\n' }];
+    if (got) files.push({ ext: 'json', mime: 'application/json', text: JSON.stringify(got.payload) });
+    const r = await sendSave(base, files);
+    savedGames.add(key);
+    sessionStorage.setItem('__clsSaved', JSON.stringify([...savedGames]));
+    const parts = [];
+    if (r.downloaded && r.downloaded.length) parts.push('保存済み');
+    if (!got) parts.push('リプレイなし');
+    if (r.errors && r.errors.length) parts.push('エラー: ' + r.errors.join(' / '));
+    setStatus(parts.join('・') || '保存できませんでした');
+  }
+
+  window.addEventListener('message', (ev) => {
+    const m = ev.data;
+    if (ev.source !== window || !m || !m.__colonistLogSaver) return;
+    if (m.kind === 'gameEnd') onGameEnd(m.data || {});
+    else if (m.kind === 'replay' || m.kind === 'endgame') {
+      if (pendingEnd) {
+        pendingEnd.resolve({ kind: m.kind, payload: m.data.payload });
+      } else if (m.kind === 'replay' && m.data.source === 'page') {
+        // リプレイ画面を開いたとき：その試合のリプレイを保存する
+        const id = m.data.payload && m.data.payload.data && m.data.payload.data.databaseGameId;
+        sendSave(`colonist-replay-${id || Date.now()}`, [{ ext: 'json', mime: 'application/json', text: JSON.stringify(m.data.payload) }]);
+        setStatus('リプレイを保存しました');
+      }
+    } else if (m.kind === 'status' && m.data.replay) {
+      setStatus('リプレイ ' + m.data.replay);
+    }
+  });
+
   updateUI();
   document.documentElement.append(box, stats);
 
