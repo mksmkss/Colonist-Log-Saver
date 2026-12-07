@@ -1,9 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Colonist Log Saver",
-  "version": "1.0.0",
-  "description": "colonist.io のゲームログ（仮想スクロールで消えるものも含む）を全部収集して保存する",
+  "version": "1.3.0",
+  "description": "colonist.io のゲームログを全部集めて保存する。試合が終わったらログとリプレイを自動で保存する",
+  "permissions": ["downloads", "storage"],
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
   "content_scripts": [
+    {
+      "matches": ["https://colonist.io/*"],
+      "js": ["inject.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
     {
       "matches": ["https://colonist.io/*"],
       "js": ["content.js"],
