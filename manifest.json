@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Colonist Log Saver",
-  "version": "1.3.0",
-  "description": "colonist.io のゲームログを全部集めて保存する。試合が終わったらログとリプレイを自動で保存する",
+  "version": "1.4.0",
+  "description": "colonist.io のゲームログを全部集めて保存する。試合が終わったらログとリプレイを自動で保存する。x と a で取引の申し出を断る・受ける",
   "permissions": ["downloads", "storage"],
   "background": { "service_worker": "background.js" },
   "options_page": "options.html",
@@ -15,7 +15,7 @@
     },
     {
       "matches": ["https://colonist.io/*"],
-      "js": ["content.js"],
+      "js": ["content.js", "trade-keys.js"],
       "run_at": "document_idle"
     }
   ]
