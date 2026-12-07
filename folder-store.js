@@ -1,4 +1,4 @@
-// 「もう1つの保存先」に選んだフォルダ（FileSystemDirectoryHandle）を IndexedDB に覚えておく。
+// 保存先に選んだフォルダ（FileSystemDirectoryHandle）を IndexedDB に覚えておく。
 // options.html（フォルダを選ぶ・許可する）と background.js（書き込む）の両方から使う。
 // 書けなかったファイルも、許可し直すまでここに溜めておく。
 
@@ -60,4 +60,32 @@ async function writeIntoFolder(dir, name, text) {
   await w.write(text);
   await w.close();
   return finalName;
+}
+
+// 試合のファイルを入れるフォルダを決める。
+// colonist-YYYYMMDD-HHMMSS-<試合ID>.txt なら「YYYY-MM-DD-<その日の何試合目>」のフォルダ。
+// 同じ試合IDのファイルが既にある日付フォルダがあれば、そこを使う（TXT と JSON を同じフォルダにするため）。
+// それ以外（リプレイ画面で保存したものなど）は replays/ に入れる。
+async function gameFolder(root, name) {
+  const m = name.match(/^colonist-(\d{4})(\d{2})(\d{2})-\d{6}-(.+)\.[^.]+$/);
+  if (!m) return root.getDirectoryHandle('replays', { create: true });
+  const date = `${m[1]}-${m[2]}-${m[3]}`;
+  const tail = `-${m[4]}.`;
+  let max = 0;
+  for await (const [dirName, h] of root.entries()) {
+    const k = dirName.match(/^(\d{4}-\d{2}-\d{2})-(\d+)$/);
+    if (h.kind !== 'directory' || !k || k[1] !== date) continue;
+    max = Math.max(max, Number(k[2]));
+    for await (const [fileName] of h.entries()) {
+      if (fileName.startsWith('colonist-') && fileName.includes(tail)) return h;
+    }
+  }
+  return root.getDirectoryHandle(`${date}-${max + 1}`, { create: true });
+}
+
+// 選んだフォルダの下の、試合ごとのフォルダに書く。書いたフォルダ名を返す
+async function writeGameFile(root, name, text) {
+  const dir = await gameFolder(root, name);
+  await writeIntoFolder(dir, name, text);
+  return dir.name;
 }

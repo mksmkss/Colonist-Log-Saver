@@ -12,7 +12,7 @@ $('save').addEventListener('click', async () => {
   setTimeout(() => ($('msg').textContent = ''), 2000);
 });
 
-// ---- もう1つの保存先 ----
+// ---- 保存先のフォルダ ----
 const send = (msg) => new Promise((r) => chrome.runtime.sendMessage(msg, r));
 
 function flash(t) {
@@ -64,7 +64,7 @@ $('grant').addEventListener('click', async () => {
 $('unset').addEventListener('click', async () => {
   await FolderStore.clear();
   await FolderStore.setPending([]);
-  flash('もう1つの保存先を外しました');
+  flash('保存先のフォルダを外しました（ダウンロードフォルダに保存します）');
   await refreshExtra();
 });
 

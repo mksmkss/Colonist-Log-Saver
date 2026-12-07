@@ -1,6 +1,7 @@
 // 保存（ダウンロード）を受け持つ。
 // content.js から { type: 'SAVE', base, files: [{ ext, text, mime }] } を受け取る。
-// ダウンロードフォルダに保存し、設定で「もう1つの保存先」を選んであれば、そこにも書く。
+// 設定でフォルダを選んであれば、そのフォルダの下の「<日付>-<その日の何試合目>/」に書く。
+// 選んでいなければ（または書く許可が切れていれば）ダウンロードフォルダに保存する。
 
 importScripts('folder-store.js');
 
@@ -11,7 +12,7 @@ async function settings() {
   return { ...DEFAULTS, ...(await chrome.storage.local.get(DEFAULTS)) };
 }
 
-// もう1つの保存先の状態: { name, state: 'none' | 'granted' | 'prompt' | 'denied' }
+// 選んだ保存先の状態: { name, state: 'none' | 'granted' | 'prompt' | 'denied' }
 async function extraFolderInfo() {
   const dir = await FolderStore.get().catch(() => null);
   if (!dir) return { name: '', state: 'none' };
@@ -29,7 +30,7 @@ async function flushPending() {
   let written = 0;
   for (const f of pending) {
     try {
-      await writeIntoFolder(dir, f.name, f.text);
+      await writeGameFile(dir, f.name, f.text);
       written++;
     } catch (e) {
       left.push(f);
@@ -54,9 +55,10 @@ async function saveToExtraFolder(named) {
     return { state: 'needPermission', name: dir.name };
   }
   try {
-    for (const f of named) await writeIntoFolder(dir, f.name, f.text);
+    let sub = '';
+    for (const f of named) sub = await writeGameFile(dir, f.name, f.text);
     await flushPending().catch(() => {}); // 前に書けなかった分も、ついでに書く
-    return { state: 'saved', name: dir.name };
+    return { state: 'saved', name: dir.name, sub };
   } catch (e) {
     // フォルダが消された・動かされたなど。あとで書けるよう溜めておく
     await addPending(named);
@@ -68,6 +70,9 @@ async function save({ base, files }) {
   const s = await settings();
   const folder = (s.folder || '').replace(/^\/+|\/+$/g, '');
   const result = { downloaded: [], errors: [] };
+  const named = files.map((f) => ({ name: `${base}.${f.ext}`, text: f.text }));
+  result.extra = await saveToExtraFolder(named).catch((e) => ({ state: 'error', error: String(e && e.message) }));
+  if (result.extra.state === 'saved') return result; // 選んだフォルダに書けたら、ダウンロードはしない
   for (const f of files) {
     try {
       await chrome.downloads.download({
@@ -81,8 +86,6 @@ async function save({ base, files }) {
       result.errors.push(`${f.ext}: ${e.message}`);
     }
   }
-  const named = files.map((f) => ({ name: `${base}.${f.ext}`, text: f.text }));
-  result.extra = await saveToExtraFolder(named).catch((e) => ({ state: 'error', error: String(e && e.message) }));
   return result;
 }
 

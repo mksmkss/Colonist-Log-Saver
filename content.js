@@ -239,12 +239,15 @@
     });
   }
 
-  // もう1つの保存先（設定画面で選んだフォルダ）の結果を短く表す
-  function extraText(x) {
-    if (!x || x.state === 'none') return '';
-    if (x.state === 'saved') return `${x.name} にも保存`;
-    if (x.state === 'needPermission') return `⚠${x.name} は許可が切れています→「設定」で許可し直す`;
-    return `⚠${x.name || 'もう1つの保存先'} に書けません（${x.error || '不明'}）`;
+  // 保存の結果を短く表す。フォルダを選んであればそこ、書けなければダウンロードに逃がしている
+  function saveText(r) {
+    const x = r.extra || {};
+    const parts = [];
+    if (x.state === 'saved') parts.push(`保存済み（${x.name}/${x.sub}）`);
+    else if (r.downloaded && r.downloaded.length) parts.push('保存済み（ダウンロード）');
+    if (x.state === 'needPermission') parts.push(`⚠${x.name} は許可が切れています→「設定」で許可し直す`);
+    else if (x.state === 'error') parts.push(`⚠${x.name || '選んだフォルダ'} に書けません（${x.error || '不明'}）`);
+    return parts.join('・');
   }
 
   async function onGameEnd({ gameId }) {
@@ -268,9 +271,8 @@
     savedGames.add(key);
     sessionStorage.setItem('__clsSaved', JSON.stringify([...savedGames]));
     const parts = [];
-    if (r.downloaded && r.downloaded.length) parts.push('保存済み');
-    const extra = extraText(r.extra);
-    if (extra) parts.push(extra);
+    const saved = saveText(r);
+    if (saved) parts.push(saved);
     if (!got) parts.push('リプレイなし');
     if (r.errors && r.errors.length) parts.push('エラー: ' + r.errors.join(' / '));
     setStatus(parts.join('・') || '保存できませんでした');
@@ -287,8 +289,7 @@
         // リプレイ画面を開いたとき：その試合のリプレイを保存する
         const id = m.data.payload && m.data.payload.data && m.data.payload.data.databaseGameId;
         sendSave(`colonist-replay-${id || Date.now()}`, [{ ext: 'json', mime: 'application/json', text: JSON.stringify(m.data.payload) }]).then((r) => {
-          const extra = extraText(r.extra);
-          setStatus('リプレイを保存しました' + (extra ? '・' + extra : ''));
+          setStatus('リプレイ: ' + (saveText(r) || '保存できませんでした'));
         });
       }
     } else if (m.kind === 'status' && m.data.replay) {

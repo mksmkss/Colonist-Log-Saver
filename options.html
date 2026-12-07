@@ -25,14 +25,14 @@
 
   <h2>試合終了時の自動保存</h2>
   <div class="row"><input type="checkbox" id="autoSave" /><label for="autoSave" style="margin:0">試合が終わったら、ログ（TXT）とリプレイ（JSON）を自動で保存する</label></div>
-  <label for="folder">保存先（ダウンロードフォルダの中のフォルダ名）</label>
+  <label for="folder">フォルダを選んでいないときの保存先（ダウンロードフォルダの中のフォルダ名）</label>
   <input type="text" id="folder" placeholder="colonist-log-saver" />
   <p class="hint">例: 「colonist-log-saver」なら「ダウンロード/colonist-log-saver/」に保存します。空欄ならダウンロードフォルダの直下です。</p>
 
   <p class="row" style="margin-top:24px"><button id="save">保存</button><span id="msg"></span></p>
 
-  <h2>もう1つの保存先（任意）</h2>
-  <p>ダウンロードフォルダに加えて、パソコンの好きなフォルダにも同じファイルを保存します。分析用のフォルダに直接ためたいときに使います。</p>
+  <h2>保存先のフォルダ（任意）</h2>
+  <p>パソコンの好きなフォルダを選ぶと、ダウンロードフォルダではなく、そのフォルダに保存します。試合ごとに「<code>2026-12-07-1</code>」（日付-その日の何試合目）のフォルダを作り、その中にログとリプレイを入れます。</p>
   <div class="folder">
     <span>保存先: <span id="extraName">未設定</span></span>
     <span id="extraState"></span>
@@ -43,7 +43,7 @@
     <button id="unset" hidden>外す</button>
     <span id="extraMsg"></span>
   </div>
-  <p class="hint">ブラウザを再起動すると、フォルダへの書き込みの許可が切れることがあります。そのときはここで「許可し直す」を押してください（Chrome が「毎回許可する」を出したら、それを選ぶと次から聞かれません）。許可が切れている間に保存した試合は、ダウンロードフォルダには保存され、許可し直したときにこのフォルダにも書き込まれます。</p>
+  <p class="hint">ブラウザを再起動すると、フォルダへの書き込みの許可が切れることがあります。そのときはここで「許可し直す」を押してください（Chrome が「毎回許可する」を出したら、それを選ぶと次から聞かれません）。許可が切れている間に保存した試合は、なくさないようにダウンロードフォルダに保存し、許可し直したときにこのフォルダにも書き込みます。リプレイ画面で保存したリプレイは「<code>replays</code>」フォルダに入ります。</p>
   <p class="hint">ブラウザの仕組み上、ここにはフォルダの名前だけが出ます（場所の全体は出ません）。</p>
   <script src="folder-store.js"></script>
   <script src="options.js"></script>
