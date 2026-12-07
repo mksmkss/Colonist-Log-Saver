@@ -130,7 +130,7 @@
   // ---- UI ----
   const box = document.createElement('div');
   box.style.cssText =
-    'position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#1f2937;color:#fff;' +
+    'position:fixed;right:12px;top:12px;z-index:2147483647;background:#1f2937;color:#fff;' +
     'font:12px/1.4 sans-serif;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.4);' +
     'display:flex;gap:6px;align-items:center;opacity:.92';
   const label = document.createElement('span');
@@ -156,7 +156,7 @@
   let statsOpen = false;
   const stats = document.createElement('div');
   stats.style.cssText =
-    'position:fixed;right:12px;bottom:56px;z-index:2147483647;background:#1f2937;color:#fff;' +
+    'position:fixed;right:12px;top:56px;z-index:2147483647;background:#1f2937;color:#fff;' +
     'font:12px/1.5 monospace;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.4);' +
     'opacity:.95;display:none;white-space:pre';
 
