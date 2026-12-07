@@ -1,13 +1,14 @@
-const DEFAULTS = { autoSave: true, folder: 'colonist-log-saver' };
+const DEFAULTS = { autoSave: true, folder: 'colonist-log-saver', tradeKeys: true };
 const $ = (id) => document.getElementById(id);
 
 chrome.storage.local.get(DEFAULTS).then((s) => {
   $('autoSave').checked = !!s.autoSave;
   $('folder').value = s.folder || '';
+  $('tradeKeys').checked = !!s.tradeKeys;
 });
 
 $('save').addEventListener('click', async () => {
-  await chrome.storage.local.set({ autoSave: $('autoSave').checked, folder: $('folder').value.trim() });
+  await chrome.storage.local.set({ autoSave: $('autoSave').checked, folder: $('folder').value.trim(), tradeKeys: $('tradeKeys').checked });
   $('msg').textContent = '保存しました';
   setTimeout(() => ($('msg').textContent = ''), 2000);
 });
