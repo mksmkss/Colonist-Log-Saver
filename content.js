@@ -149,8 +149,26 @@
     mk('全取得', () => fillAll()),
     mk('出目', () => { statsOpen = !statsOpen; updateUI(); }),
     mk('クリア', () => { entries.clear(); updateUI(); }),
-    mk('設定', () => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' }))
+    mk('設定', () => chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS' })),
+    mk('×', () => setHidden(true))
   );
+  box.lastChild.title = 'パネルを閉じる（右上の「ログ」で戻せます）';
+
+  // 閉じたときに残す小さなボタン。押すとパネルが戻る
+  const pill = document.createElement('button');
+  pill.style.cssText =
+    'position:fixed;right:12px;top:12px;z-index:2147483647;background:#1f2937;color:#fff;border:0;cursor:pointer;' +
+    'font:12px/1.4 sans-serif;padding:4px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.4);opacity:.85;display:none';
+  pill.title = 'Colonist Log Saver のパネルを開く';
+  pill.onclick = () => setHidden(false);
+
+  let hidden = false;
+  function setHidden(v) {
+    hidden = v;
+    try { chrome.storage.local.set({ panelHidden: v }); } catch (e) {}
+    updateUI();
+  }
+  try { chrome.storage.local.get({ panelHidden: false }).then((r) => { hidden = !!r.panelHidden; updateUI(); }); } catch (e) {}
 
   // ---- 出目集計 ----
   let statsOpen = false;
@@ -187,7 +205,10 @@
   function updateUI() {
     const miss = missingCount();
     label.textContent = `ログ ${entries.size}件` + (filling ? '（取得中…）' : miss > 0 ? `（欠け${miss}）` : '') + (autoStatus ? ` ｜ ${autoStatus}` : '');
-    stats.style.display = statsOpen ? 'block' : 'none';
+    box.style.display = hidden ? 'none' : 'flex';
+    pill.style.display = hidden ? 'block' : 'none';
+    pill.textContent = 'ログ' + (autoStatus ? ` ｜ ${autoStatus}` : '');
+    stats.style.display = statsOpen && !hidden ? 'block' : 'none';
     if (statsOpen) renderStats();
   }
   // ---- 試合終了時の自動保存 ----
@@ -218,6 +239,14 @@
     });
   }
 
+  // もう1つの保存先（設定画面で選んだフォルダ）の結果を短く表す
+  function extraText(x) {
+    if (!x || x.state === 'none') return '';
+    if (x.state === 'saved') return `${x.name} にも保存`;
+    if (x.state === 'needPermission') return `⚠${x.name} は許可が切れています→「設定」で許可し直す`;
+    return `⚠${x.name || 'もう1つの保存先'} に書けません（${x.error || '不明'}）`;
+  }
+
   async function onGameEnd({ gameId }) {
     const key = String(gameId || gameKey);
     if (savedGames.has(key) || pendingEnd) return;
@@ -240,6 +269,8 @@
     sessionStorage.setItem('__clsSaved', JSON.stringify([...savedGames]));
     const parts = [];
     if (r.downloaded && r.downloaded.length) parts.push('保存済み');
+    const extra = extraText(r.extra);
+    if (extra) parts.push(extra);
     if (!got) parts.push('リプレイなし');
     if (r.errors && r.errors.length) parts.push('エラー: ' + r.errors.join(' / '));
     setStatus(parts.join('・') || '保存できませんでした');
@@ -255,8 +286,10 @@
       } else if (m.kind === 'replay' && m.data.source === 'page') {
         // リプレイ画面を開いたとき：その試合のリプレイを保存する
         const id = m.data.payload && m.data.payload.data && m.data.payload.data.databaseGameId;
-        sendSave(`colonist-replay-${id || Date.now()}`, [{ ext: 'json', mime: 'application/json', text: JSON.stringify(m.data.payload) }]);
-        setStatus('リプレイを保存しました');
+        sendSave(`colonist-replay-${id || Date.now()}`, [{ ext: 'json', mime: 'application/json', text: JSON.stringify(m.data.payload) }]).then((r) => {
+          const extra = extraText(r.extra);
+          setStatus('リプレイを保存しました' + (extra ? '・' + extra : ''));
+        });
       }
     } else if (m.kind === 'status' && m.data.replay) {
       setStatus('リプレイ ' + m.data.replay);
@@ -264,7 +297,7 @@
   });
 
   updateUI();
-  document.documentElement.append(box, stats);
+  document.documentElement.append(box, stats, pill);
 
   let timer = null;
   new MutationObserver(() => {
