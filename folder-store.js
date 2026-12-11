@@ -63,11 +63,11 @@ async function writeIntoFolder(dir, name, text) {
 }
 
 // 試合のファイルを入れるフォルダを決める。
-// colonist-YYYYMMDD-HHMMSS-<試合ID>.txt なら「YYYY-MM-DD-<その日の何試合目>」のフォルダ。
+// hex-YYYYMMDD-HHMMSS-<試合ID>.txt なら「YYYY-MM-DD-<その日の何試合目>」のフォルダ。
 // 同じ試合IDのファイルが既にある日付フォルダがあれば、そこを使う（TXT と JSON を同じフォルダにするため）。
 // それ以外（リプレイ画面で保存したものなど）は replays/ に入れる。
 async function gameFolder(root, name) {
-  const m = name.match(/^colonist-(\d{4})(\d{2})(\d{2})-\d{6}-(.+)\.[^.]+$/);
+  const m = name.match(/^(?:hex|colonist)-(\d{4})(\d{2})(\d{2})-\d{6}-(.+)\.[^.]+$/);
   if (!m) return root.getDirectoryHandle('replays', { create: true });
   const date = `${m[1]}-${m[2]}-${m[3]}`;
   const tail = `-${m[4]}.`;
@@ -77,7 +77,7 @@ async function gameFolder(root, name) {
     if (h.kind !== 'directory' || !k || k[1] !== date) continue;
     max = Math.max(max, Number(k[2]));
     for await (const [fileName] of h.entries()) {
-      if (fileName.startsWith('colonist-') && fileName.includes(tail)) return h;
+      if (/^(?:hex|colonist)-/.test(fileName) && fileName.includes(tail)) return h;
     }
   }
   return root.getDirectoryHandle(`${date}-${max + 1}`, { create: true });

@@ -1,15 +1,15 @@
 // ページ本体（MAIN world）で動くスクリプト。
-// colonist.io が受け取る WebSocket の内容（MessagePack）を横で読み、
+// ゲームのサイトが受け取る WebSocket の内容（MessagePack）を横で読み、
 //   - 試合ID（databaseGameId）と自分の色（playerColor）を覚える
 //   - 試合終了（type 45）を検知したら、リプレイAPIから試合データを取る
 // ページ自身のリプレイAPI呼び出し（リプレイ画面を開いたとき）も写し取る。
 // 通信の中身は書き換えない。拾ったデータは window.postMessage で content.js に渡す。
 (() => {
-  if (window.__colonistLogSaverInject) return;
-  window.__colonistLogSaverInject = true;
+  if (window.__hexLogSaverInject) return;
+  window.__hexLogSaverInject = true;
 
   const REPLAY_PATH = '/api/replay/data-from-game-id';
-  const TAG = '__colonistLogSaver';
+  const TAG = '__hexLogSaver';
   const state = { gameId: null, playerColor: null, ended: false };
 
   const emit = (kind, data) => {

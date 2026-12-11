@@ -1,4 +1,4 @@
-const DEFAULTS = { autoSave: true, folder: 'colonist-log-saver', tradeKeys: true };
+const DEFAULTS = { autoSave: true, folder: 'hex-log-saver', tradeKeys: true };
 const $ = (id) => document.getElementById(id);
 
 chrome.storage.local.get(DEFAULTS).then((s) => {

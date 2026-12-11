@@ -5,7 +5,7 @@
 
 importScripts('folder-store.js');
 
-const DEFAULTS = { autoSave: true, folder: 'colonist-log-saver' };
+const DEFAULTS = { autoSave: true, folder: 'hex-log-saver' };
 const PENDING_MAX = 40; // 許可待ちで溜めておくファイルの上限（古いものから捨てる）
 
 async function settings() {

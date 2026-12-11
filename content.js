@@ -1,6 +1,6 @@
 (() => {
-  if (window.__colonistLogSaver) return;
-  window.__colonistLogSaver = true;
+  if (window.__hexLogSaver) return;
+  window.__hexLogSaver = true;
 
   // 仮想スクロールなので、描画された項目を data-index をキーに蓄積する
   const entries = new Map(); // index -> { index, text, time }
@@ -124,7 +124,7 @@
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
     const id = (gameKey.replace(/[^\w-]/g, '') || 'game').slice(0, 30);
-    return `colonist-${id}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+    return `hex-${id}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
   }
 
   // ---- UI ----
@@ -159,7 +159,7 @@
   pill.style.cssText =
     'position:fixed;right:12px;top:12px;z-index:2147483647;background:#1f2937;color:#fff;border:0;cursor:pointer;' +
     'font:12px/1.4 sans-serif;padding:4px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.4);opacity:.85;display:none';
-  pill.title = 'Colonist Log Saver のパネルを開く';
+  pill.title = 'Hex Log Saver のパネルを開く';
   pill.onclick = () => setHidden(false);
 
   let hidden = false;
@@ -221,7 +221,7 @@
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
     const t = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-    return `colonist-${t}-${gameId || (gameKey.replace(/[^\w-]/g, '') || 'game').slice(0, 30)}`;
+    return `hex-${t}-${gameId || (gameKey.replace(/[^\w-]/g, '') || 'game').slice(0, 30)}`;
   }
 
   function setStatus(t) {
@@ -280,7 +280,7 @@
 
   window.addEventListener('message', (ev) => {
     const m = ev.data;
-    if (ev.source !== window || !m || !m.__colonistLogSaver) return;
+    if (ev.source !== window || !m || !m.__hexLogSaver) return;
     if (m.kind === 'gameEnd') onGameEnd(m.data || {});
     else if (m.kind === 'replay' || m.kind === 'endgame') {
       if (pendingEnd) {
@@ -288,7 +288,7 @@
       } else if (m.kind === 'replay' && m.data.source === 'page') {
         // リプレイ画面を開いたとき：その試合のリプレイを保存する
         const id = m.data.payload && m.data.payload.data && m.data.payload.data.databaseGameId;
-        sendSave(`colonist-replay-${id || Date.now()}`, [{ ext: 'json', mime: 'application/json', text: JSON.stringify(m.data.payload) }]).then((r) => {
+        sendSave(`hex-replay-${id || Date.now()}`, [{ ext: 'json', mime: 'application/json', text: JSON.stringify(m.data.payload) }]).then((r) => {
           setStatus('リプレイ: ' + (saveText(r) || '保存できませんでした'));
         });
       }

@@ -1,8 +1,8 @@
 // 取引のショートカット：x で一番上の取引の申し出を断り、a で受ける。
-// colonist.io の画面のボタンを押すだけで、それ以外のことはしない。
+// ゲームの画面のボタンを押すだけで、それ以外のことはしない。
 (() => {
-  if (window.__colonistTradeKeys) return;
-  window.__colonistTradeKeys = true;
+  if (window.__hexTradeKeys) return;
+  window.__hexTradeKeys = true;
 
   let enabled = true;
   chrome.storage.local.get({ tradeKeys: true }).then((s) => (enabled = !!s.tradeKeys));
